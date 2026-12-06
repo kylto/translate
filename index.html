@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121413">
+<title>3 формы глагола</title>
+<style>
+:root{--bg:#121413;--card:#1c1f1e;--tx:#ecebe6;--mu:#99978f;--ac:#5fd0a5;--bd:#2c302e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,Roboto,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:560px;margin:0 auto;padding:14px}
+#mic{width:100%;border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:600;background:var(--ac);color:#08140f}
+#mic.on{background:#c8453a;color:#fff}
+#st{color:var(--mu);font-size:13px;margin:8px 2px 12px;min-height:18px}
+.row{display:flex;gap:8px;margin:0 0 12px}
+input{flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}
+button.s{padding:12px 16px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.c:first-child{border-color:var(--ac)}
+.ru{color:var(--mu);font-size:14px}
+.en{font-size:24px;font-weight:700;color:var(--ac);line-height:1.3}
+.c:not(:first-child) .en{font-size:19px}
+.er{color:#e0a458;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<button id="mic">🎤 Начать</button>
+<div id="st">Говори русские глаголы подряд (нужен интернет)</div>
+<div class="row"><input id="q" placeholder="или впиши: купить" autocomplete="off"><button class="s" id="go">OK</button></div>
+<div id="list"></div>
+</main>
+<script>
+const IRR=`be:was/were:been arise:arose:arisen awake:awoke:awoken bear:bore:born beat:beat:beaten become:became:become begin:began:begun bend:bent:bent bet:bet:bet bind:bound:bound bite:bit:bitten bleed:bled:bled blow:blew:blown break:broke:broken breed:bred:bred bring:brought:brought build:built:built burn:burnt:burnt burst:burst:burst buy:bought:bought cast:cast:cast catch:caught:caught choose:chose:chosen cling:clung:clung come:came:come cost:cost:cost creep:crept:crept cut:cut:cut deal:dealt:dealt dig:dug:dug do:did:done draw:drew:drawn dream:dreamt:dreamt drink:drank:drunk drive:drove:driven eat:ate:eaten fall:fell:fallen feed:fed:fed feel:felt:felt fight:fought:fought find:found:found flee:fled:fled fly:flew:flown forbid:forbade:forbidden forget:forgot:forgotten forgive:forgave:forgiven freeze:froze:frozen get:got:got give:gave:given go:went:gone grind:ground:ground grow:grew:grown hang:hung:hung have:had:had hear:heard:heard hide:hid:hidden hit:hit:hit hold:held:held hurt:hurt:hurt keep:kept:kept kneel:knelt:knelt know:knew:known lay:laid:laid lead:led:led lean:leant:leant learn:learnt:learnt leave:left:left lend:lent:lent let:let:let lie:lay:lain light:lit:lit lose:lost:lost make:made:made mean:meant:meant meet:met:met mistake:mistook:mistaken pay:paid:paid put:put:put quit:quit:quit read:read:read ride:rode:ridden ring:rang:rung rise:rose:risen run:ran:run say:said:said see:saw:seen seek:sought:sought sell:sold:sold send:sent:sent set:set:set sew:sewed:sewn shake:shook:shaken shine:shone:shone shoot:shot:shot show:showed:shown shrink:shrank:shrunk shut:shut:shut sing:sang:sung sink:sank:sunk sit:sat:sat sleep:slept:slept slide:slid:slid smell:smelt:smelt speak:spoke:spoken spell:spelt:spelt spend:spent:spent spill:spilt:spilt spin:spun:spun split:split:split spread:spread:spread spring:sprang:sprung stand:stood:stood steal:stole:stolen stick:stuck:stuck sting:stung:stung strike:struck:struck swear:swore:sworn sweep:swept:swept swim:swam:swum swing:swung:swung take:took:taken teach:taught:taught tear:tore:torn tell:told:told think:thought:thought throw:threw:thrown understand:understood:understood wake:woke:woken wear:wore:worn weave:wove:woven weep:wept:wept win:won:won wind:wound:wound write:wrote:written`.split(/\s+/).reduce((m,s)=>{const[a,b,c]=s.split(":");m[a]=[b.replace("/"," / "),c];return m},{});
+const PRE=["re","un","over","under","out","up","with","mis","fore","pre","dis","inter","sub"];
+const DBL=new Set("plan stop drop shop skip slip trip chat clap drag grab hug jog nap rub tap wrap fit knit rob sob step stir pat pin ban beg bat bug admit commit permit prefer refer occur regret control submit transfer equip".split(" "));
+function reg(v){let d;
+if(/e$/.test(v))d=v+"d";
+else if(/[^aeiou]y$/.test(v))d=v.slice(0,-1)+"ied";
+else if(DBL.has(v))d=v+v.slice(-1)+"ed";
+else d=v+"ed";return[d,d]}
+function forms(v){v=v.toLowerCase().trim();
+if(IRR[v])return[v,...IRR[v]];
+for(const p of PRE){if(v.startsWith(p)&&IRR[v.slice(p.length)]){const r=IRR[v.slice(p.length)];return[v,p+r[0],p+r[1]]}}
+const r=reg(v);return[v,r[0],r[1]]}
+const cache=new Map();
+async function tr(w){if(cache.has(w))return cache.get(w);
+const u="https://translate.googleapis.com/translate_a/single?client=gtx&sl=ru&tl=en&hl=en&dt=t&dt=bd&q="+encodeURIComponent(w);
+const r=await fetch(u);const j=await r.json();
+let out=[];const pos=j[1];
+const clean=s=>s.toLowerCase().replace(/^to /,"").trim();
+if(pos){const vb=pos.find(p=>p[0]==="verb");
+if(vb)out=vb[1].map(clean).filter(x=>/^[a-z]+$/.test(x)).slice(0,2)}
+if(!out.length&&!pos){const t=clean(j[0].map(x=>x[0]).join(""));if(/^[a-z]+$/.test(t))out=[t]}
+cache.set(w,out);return out}
+const list=document.getElementById("list"),st=document.getElementById("st");
+function card(ru,html,err){const c=document.createElement("div");c.className="c";
+const a=document.createElement("div");a.className="ru";a.textContent=ru;c.appendChild(a);
+if(err){const e=document.createElement("div");e.className="er";e.textContent=err;c.appendChild(e)}
+else html.forEach(t=>{const e=document.createElement("div");e.className="en";e.textContent=t;c.appendChild(e)});
+list.prepend(c)}
+async function handle(w){w=w.toLowerCase().replace(/[^а-яё-]/g,"");if(w.length<3)return;
+try{const vs=await tr(w);if(!vs.length)return;card(w,vs.map(v=>forms(v).join(" – ")))}
+catch(e){card(w,null,"нет интернета или перевод недоступен")}}
+const go=document.getElementById("go"),q=document.getElementById("q");
+go.onclick=()=>{q.value.split(/\s+/).filter(Boolean).forEach(handle);q.value=""};
+q.addEventListener("keydown",e=>{if(e.key==="Enter")go.click()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById("mic");
+let rec,on=false,done={},tm={};
+function start(){rec=new SR();rec.lang="ru-RU";rec.continuous=true;rec.interimResults=true;done={};
+rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){
+const res=e.results[i],t=res[0].transcript.trim().split(/\s+/).filter(Boolean);
+const n=done[i]||0,upto=res.isFinal?t.length:t.length-1;
+for(let k=n;k<upto;k++)handle(t[k]);
+if(upto>n)done[i]=upto;
+clearTimeout(tm[i]);
+if(!res.isFinal&&t.length>(done[i]||0)){const last=t[t.length-1],idx=i;
+tm[i]=setTimeout(()=>{if((done[idx]||0)<t.length){done[idx]=t.length;handle(last)}},500)}}};
+rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){on=false;mic.textContent="🎤 Начать";mic.classList.remove("on");st.textContent="Нет доступа к микрофону. Открой сайт по https в Chrome и разреши."}};
+rec.onend=()=>{if(on)try{start()}catch(_){}};
+rec.start()}
+if(!SR){st.textContent="Нет распознавания речи. Нужен Chrome.";mic.disabled=true}
+mic.onclick=()=>{if(on){on=false;rec.stop();mic.textContent="🎤 Начать";mic.classList.remove("on");st.textContent="Остановлено"}
+else{on=true;mic.textContent="⏹ Стоп";mic.classList.add("on");st.textContent="Слушаю…";start()}};
+</script>
+</body>
+</html>
